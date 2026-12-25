@@ -22,14 +22,18 @@ button:disabled{cursor:default;opacity:.75}
 button.ok{background:var(--ok)}button.no{background:var(--no)}
 button.main{background:var(--accent);color:var(--bg)}
 [hidden]{display:none!important}
+#t{width:100%;height:12px;accent-color:var(--gold)}
+#m{width:auto;padding:4px 14px;margin:0}
+#map button{line-height:1.4}
 </style>
 </head>
 <body>
 <main>
-<h1>فزّورة</h1>
+<div class="bar"><h1>فزّورة</h1><button id="m">🔊</button></div>
 <div id="map"></div>
 <div id="game" hidden>
 <div class="bar"><span id="n"></span><span id="s"></span></div>
+<div class="bar"><span id="sec"></span><span id="p"></span></div><progress id="t" max="20"></progress>
 <div id="q" aria-live="polite"></div>
 <div id="a"></div>
 <div class="row" id="helps"><button id="h0">حذف خيارين</button><button id="h1">تبديل السؤال</button><button id="h2">محاولة ثانية</button></div>
@@ -195,26 +199,66 @@ const L=[
 عالم الفلك اللي وضع مركزية الشمس بعصر النهضة|كوبرنيكوس|بطليموس|تيخو براهي|هابل
 النسبة التقريبية ط لأقرب 4 مراتب|3.1416|3.1415|3.1426|3.1461
 أصغر كوكب بالمجموعة الشمسية|عطارد|المريخ|الزهرة|بلوتو
-شنو عاصمة ميانمار؟|نايبيداو|يانغون|ماندالاي|بانكوك`
+شنو عاصمة ميانمار؟|نايبيداو|يانغون|ماندالاي|بانكوك`,
+`شنو عاصمة تايلند؟|بانكوك|هانوي|مانيلا|جاكرتا
+المحيط اللي يفصل أفريقيا عن أستراليا|الهندي|الهادئ|الأطلسي|المتجمد الجنوبي
+الرمز الكيميائي للرصاص|Pb|Pt|Pd|Po
+منو كتب رواية «البؤساء»؟|فيكتور هوغو|بلزاك|ديكنز|ألكسندر دوما
+13 × 13 =|169|156|173|196
+بأي سنة تأسست الأمم المتحدة؟|1945|1919|1948|1955
+العلم اللي يدرس الزلازل|السيزمولوجيا|الميتيورولوجيا|الأنثروبولوجيا|الأركيولوجيا
+أطول حيوان|الزرافة|الفيل|الجمل|النعامة
+شنو عاصمة الجزائر؟|الجزائر|وهران|قسنطينة|عنابة
+كم حلقة بشعار الأولمبياد؟|5|4|6|7
+الغاز اللي رمزه He|الهيليوم|الهيدروجين|النيون|الزئبق
+مدينة تسمى أم الربيعين|الموصل|البصرة|كربلاء|دهوك
+يمشي بلا رجلين ويبكي بلا عيون|الغيم|القطار|الساعة|الظل`,
+`شنو عاصمة تشيلي؟|سانتياغو|ليما|كيتو|كاراكاس
+وحدة قياس التردد|الهرتز|الباسكال|التسلا|الكولوم
+منو صاحب «رباعيات» المشهورة بالفارسية؟|عمر الخيام|حافظ الشيرازي|سعدي|الفردوسي
+الجذر التكعيبي لـ 216|6|8|4|12
+طبقة الغلاف الجوي اللي بيها أغلب الأوزون|الستراتوسفير|التروبوسفير|الميزوسفير|الإكسوسفير
+بأي سنة اكتشف كولومبوس طريقه للأمريكتين؟|1492|1453|1519|1607
+العدد الذري للأوكسجين|8|16|6|10
+العاصمة الإدارية لجنوب أفريقيا|بريتوريا|كيب تاون|جوهانسبرغ|ديربان
+العالم اللي ارتبط اسمه بنظرية التطور|داروين|مندل|باستور|هوك
+أصغر عدد أولي|2|1|3|0
+صاحب كتاب «الأغاني»|أبو الفرج الأصفهاني|الجاحظ|ابن عبد ربه|المبرد
+أكبر بحيرة مغلقة بالعالم|قزوين|بايكال|فيكتوريا|آرال
+له عين وحدة وما يشوف|الإبرة|القمر|الباب|المفتاح`
 ].map(x=>x.split("\n").map(l=>l.split("|")));
 const $=id=>document.getElementById(id),mix=x=>x.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);
-let open=1,lv,list,spare,i,score,used,second,right;
-try{open=+localStorage.getItem("fz")||1}catch(e){}
+let open=1,stars={},lv,list,spare,i,score,points,used,second,right,left,tick,au,loop,step=0,mute=false;
+try{open=+localStorage.getItem("fz")||1;stars=JSON.parse(localStorage.getItem("fzs"))||{}}catch(e){}
+function tone(f,d,v,type="square",when=0){if(mute||!au)return;const o=au.createOscillator(),g=au.createGain(),t=au.currentTime+when;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(au.destination);o.start(t);o.stop(t+d)}
+function music(){
+try{au=au||new(window.AudioContext||window.webkitAudioContext)();au.resume()}catch(e){return}
+if(loop)return;
+const mel=[440,0,523,587,659,0,587,523,392,0,440,523,587,659,784,659],bass=[110,87,98,82];
+loop=setInterval(()=>{if(au.state!=="running")return;const n=step%16;if(mel[n])tone(mel[n],.16,.035);if(n%2==0)tone(bass[(step>>4)%4]*(n%4?2:1),.2,.09,"triangle");if(n%4==2)tone(3000,.03,.012);step++},170)}
+const chime=ok=>(ok?[660,880,1320]:[220,165]).forEach((f,k)=>tone(f,.22,.12,"sine",k*.1));
+$("m").onclick=()=>{mute=!mute;$("m").textContent=mute?"🔇":"🔊";if(!mute)music()};
+document.onvisibilitychange=()=>{if(au)document.hidden?au.suspend():au.resume()};
 function map(){
-$("game").hidden=true;$("map").hidden=false;
-$("map").replaceChildren(...Array.from({length:100},(_,k)=>{const b=document.createElement("button");b.textContent=k+1;b.disabled=k>=open||k>=L.length;if(k>=L.length){b.style.opacity=.35;b.title="قريباً"}b.onclick=()=>start(k);return b}))}
-function start(k){lv=k;const x=mix(L[k]);spare=x.pop();list=x;i=score=0;used=[0,0,0];$("map").hidden=true;$("game").hidden=false;show()}
+clearInterval(tick);$("game").hidden=true;$("map").hidden=false;
+$("map").replaceChildren(...Array.from({length:100},(_,k)=>{const b=document.createElement("button"),no=k>=open||k>=L.length;b.textContent=(no?"🔒":"")+(k+1)+(stars[k]?" "+"★".repeat(stars[k]):"");b.disabled=no;b.onclick=()=>start(k);return b}))}
+function start(k){music();lv=k;const x=mix(L[k]);spare=x.pop();list=x;i=score=points=0;used=[0,0,0];$("map").hidden=true;$("game").hidden=false;show()}
+function timer(){clearInterval(tick);left=20;$("t").value=left;$("sec").textContent="⏱ "+left;
+tick=setInterval(()=>{if(document.hidden)return;$("t").value=--left;$("sec").textContent="⏱ "+left;if(left<=5&&left>0)tone(1000,.08,.1);if(left<=0)end(false)},1000)}
 function show(){
 const [q,...o]=list[i];right=o[0];second=false;
-$("q").textContent=q;$("n").textContent=`مرحلة ${lv+1}، سؤال ${i+1}/12`;$("s").textContent=`الصح: ${score}`;
+$("q").textContent=q;$("n").textContent=`مرحلة ${lv+1}، سؤال ${i+1}/12`;$("s").textContent=`الصح: ${score}`;$("p").textContent=`النقاط: ${points}`;
 $("a").replaceChildren(...mix(o).map(t=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>pick(b);return b}));
-[0,1,2].forEach(n=>$("h"+n).disabled=!!used[n]);$("helps").hidden=false;$("next").hidden=true}
+[0,1,2].forEach(n=>$("h"+n).disabled=!!used[n]);$("helps").hidden=false;$("next").hidden=true;timer()}
+function end(good){
+clearInterval(tick);chime(good);if(good){score++;points+=10+left}
+for(const x of $("a").children){x.disabled=true;if(x.textContent===right)x.className="ok"}
+$("s").textContent=`الصح: ${score}`;$("p").textContent=`النقاط: ${points}`;$("helps").hidden=true;
+$("next").textContent=i<11?"السؤال التالي":"شوف النتيجة";$("next").hidden=false}
 function pick(b){
 const good=b.textContent===right;
-if(!good){b.className="no";b.disabled=true;if(second){second=false;return}}else score++;
-for(const x of $("a").children){x.disabled=true;if(x.textContent===right)x.className="ok"}
-$("s").textContent=`الصح: ${score}`;$("helps").hidden=true;
-$("next").textContent=i<11?"السؤال التالي":"شوف النتيجة";$("next").hidden=false}
+if(!good){b.className="no";b.disabled=true;if(second){second=false;chime(false);return}}
+end(good)}
 const use=n=>{used[n]=1;$("h"+n).disabled=true};
 $("h0").onclick=()=>{use(0);mix([...$("a").children].filter(b=>b.textContent!==right&&!b.disabled)).slice(0,2).forEach(b=>b.hidden=true)};
 $("h1").onclick=()=>{use(1);list[i]=spare;show()};
@@ -222,10 +266,11 @@ $("h2").onclick=()=>{use(2);second=true};
 $("next").onclick=()=>{
 if(i>11)return $("next").dataset.go==="n"?start(lv+1):start(lv);
 if(++i<12)return show();
-const pass=score>=8,more=pass&&lv+1<L.length;
-if(pass){open=Math.max(open,lv+2);try{localStorage.setItem("fz",open)}catch(e){}}
-$("q").textContent=`جاوبت ${score} من 12. `+(pass?(more?"عبرت المرحلة!":"خلصت المراحل الجاهزة!"):"تحتاج 8 حتى تعبر");
-$("a").replaceChildren();$("helps").hidden=true;$("next").dataset.go=more?"n":"r";$("next").textContent=more?"المرحلة التالية":"عيد المرحلة"};
+const pass=score>=8,more=pass&&lv+1<L.length,st=score==12?3:score>=10?2:pass?1:0;
+if(pass){open=Math.max(open,lv+2);stars[lv]=Math.max(stars[lv]||0,st);try{localStorage.setItem("fz",open);localStorage.setItem("fzs",JSON.stringify(stars))}catch(e){}}
+chime(pass);$("sec").textContent="";$("t").value=0;
+$("q").textContent=`${"★".repeat(st)} جاوبت ${score} من 12، ونقاطك ${points}. `+(pass?(more?"انفتحت المرحلة التالية!":"خلصت المراحل الجاهزة!"):"تحتاج 8 حتى تنفتح المرحلة التالية");
+$("a").replaceChildren();$("next").dataset.go=more?"n":"r";$("next").textContent=more?"المرحلة التالية":"عيد المرحلة"};
 $("back").onclick=map;map();
 </script>
 </body>

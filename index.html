@@ -35,6 +35,25 @@ button.main{background:var(--accent);color:var(--bg)}
 @keyframes shake{25%{transform:translateX(8px)}75%{transform:translateX(-8px)}}
 @keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}.fx{display:none}}
+/* واجهة مبهجة */
+html:root:root{color-scheme:light;--accent:#6c3fd1}
+html:root{background:#5f3dc4}
+body{--card:#fff;--ink:#22184a;--bg:#fff;--ok:#8ce99a;--no:#ffa8a8;min-height:100vh;background:linear-gradient(135deg,#7b2ff7,#e8437f,#f2711c,#1c7ed6,#0ca678);background-size:400% 400%;background-attachment:fixed;animation:sky 24s ease infinite}
+main{position:relative;z-index:1}
+h1{color:#fff;text-shadow:0 4px 0 #0003}
+.bar{color:#fff;text-shadow:0 1px 4px #0008}
+button{border-color:#fff;box-shadow:0 5px 0 #0003;border-radius:18px;transition:transform .1s}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #0003}
+#a button{color:#22184a}
+#a button:nth-child(1){background:#ffe066}#a button:nth-child(2){background:#99e9f2}
+#a button:nth-child(3){background:#ffc9de}#a button:nth-child(4){background:#d8f5a2}
+#a button.ok{background:#40c057;color:#fff}#a button.no{background:#e03131;color:#fff}
+button.main{color:#fff;background:#22184a}
+#q{box-shadow:0 10px 24px #0003}
+.orb{position:fixed;bottom:-90px;border-radius:50%;background:#fff;opacity:.16;pointer-events:none;animation:rise linear infinite}
+@keyframes sky{0%,100%{background-position:0 0}50%{background-position:100% 100%}}
+@keyframes rise{to{transform:translateY(-120vh)}}
+@media (prefers-reduced-motion:reduce){.orb{display:none}}
 </style>
 </head>
 <body>
@@ -285,8 +304,13 @@ function tone(f,d,v,type="square",when=0){if(mute||!au)return;const o=au.createO
 function music(){
 try{au=au||new(window.AudioContext||window.webkitAudioContext)();au.resume()}catch(e){return}
 if(loop)return;
-const mel=[440,0,523,587,659,0,587,523,392,0,440,523,587,659,784,659],bass=[110,87,98,82];
-loop=setInterval(()=>{if(au.state!=="running")return;const n=step%16;if(mel[n])tone(mel[n],.16,.035);if(n%2==0)tone(bass[(step>>4)%4]*(n%4?2:1),.2,.09,"triangle");if(n%4==2)tone(3000,.03,.012);step++},170)}
+// أربع نغمات هادئة مع نبض خفيف للتحدي
+const C=[[262,330,392,494],[220,262,330,392],[175,220,262,330],[196,247,294,392]],P=[0,1,2,3,2,1,3,2];
+loop=setInterval(()=>{if(au.state!=="running")return;const n=step%8,c=C[(step>>3)%4];
+tone(c[P[n]]*2,.7,.045,"sine");
+if(n===0){c.forEach(f=>tone(f,1.9,.018,"triangle"));tone(c[0]/2,1.2,.08,"sine")}
+if(n%2===0)tone(n%4?900:600,.05,.014,"triangle");
+step++},240)}
 const chime=ok=>(ok?[660,880,1320]:[220,165]).forEach((f,k)=>tone(f,.22,.12,"sine",k*.1));
 $("m").onclick=()=>{mute=!mute;$("m").textContent=mute?"🔇":"🔊";if(!mute)music()};
 document.onvisibilitychange=()=>{if(au)document.hidden?au.suspend():au.resume()};
@@ -330,6 +354,7 @@ chime(pass);$("q").dir="rtl";$("pic").textContent=pass?"🏆":"💪";if(pass)rai
 $("q").textContent=`${"★".repeat(st)} جاوبت ${score} من 12، ونقاطك ${points}. `+(pass?(more?"انفتحت المرحلة التالية!":"خلصت المراحل الجاهزة!"):"تحتاج 8 حتى تنفتح المرحلة التالية");
 $("a").replaceChildren();$("next").dataset.go=more?"n":"r";$("next").textContent=more?"المرحلة التالية":"عيد المرحلة"};
 $("back").onclick=map;map();
+for(let k=0;k<10;k++){const o=document.createElement("i"),w=24+Math.random()*60;o.className="orb";o.style.cssText=`width:${w}px;height:${w}px;left:${Math.random()*85}%;animation-duration:${10+Math.random()*12}s;animation-delay:-${Math.random()*12}s`;document.body.append(o)}
 </script>
 </body>
 </html>

@@ -304,7 +304,7 @@ function timer(){clearInterval(tick);left=20;$("t").value=left;$("sec").textCont
 tick=setInterval(()=>{if(document.hidden)return;$("t").value=--left;$("sec").textContent="⏱ "+left;if(left<=5&&left>0)tone(1000,.08,.1);if(left<=0)end(false)},1000)}
 function show(){
 const [q,...o]=list[i];right=o[0];second=false;
-$("pic").textContent=icon(q);$("q").textContent=q;$("n").textContent=`مرحلة ${lv+1}، سؤال ${i+1}/12`;$("s").textContent=`الصح: ${score}`;$("p").textContent=`النقاط: ${points}`;
+$("pic").textContent=icon(q);$("q").dir=/[\u0621-\u064A]/.test(q)?"rtl":"ltr";$("q").textContent=q;$("n").textContent=`مرحلة ${lv+1}، سؤال ${i+1}/12`;$("s").textContent=`الصح: ${score}`;$("p").textContent=`النقاط: ${points}`;
 $("a").replaceChildren(...mix(o).map(t=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>pick(b);return b}));
 [0,1,2].forEach(n=>$("h"+n).disabled=!!used[n]);$("helps").hidden=false;$("next").hidden=true;timer()}
 function end(good){
@@ -325,7 +325,7 @@ if(i>11)return $("next").dataset.go==="n"?start(lv+1):start(lv);
 if(++i<12)return show();
 const pass=score>=8,more=pass&&lv+1<L.length,st=score==12?3:score>=10?2:pass?1:0;
 if(pass){open=Math.max(open,lv+2);stars[lv]=Math.max(stars[lv]||0,st);try{localStorage.setItem("fz",open);localStorage.setItem("fzs",JSON.stringify(stars))}catch(e){}}
-chime(pass);$("pic").textContent=pass?"🏆":"💪";if(pass)rain(["🎉","⭐","🎊",tier(lv)[1]]);$("sec").textContent="";$("t").value=0;
+chime(pass);$("q").dir="rtl";$("pic").textContent=pass?"🏆":"💪";if(pass)rain(["🎉","⭐","🎊",tier(lv)[1]]);$("sec").textContent="";$("t").value=0;
 $("q").textContent=`${"★".repeat(st)} جاوبت ${score} من 12، ونقاطك ${points}. `+(pass?(more?"انفتحت المرحلة التالية!":"خلصت المراحل الجاهزة!"):"تحتاج 8 حتى تنفتح المرحلة التالية");
 $("a").replaceChildren();$("next").dataset.go=more?"n":"r";$("next").textContent=more?"المرحلة التالية":"عيد المرحلة"};
 $("back").onclick=map;map();

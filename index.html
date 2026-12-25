@@ -26,6 +26,15 @@ button.main{background:var(--accent);color:var(--bg)}
 #m{width:48px;height:48px;padding:0;margin:0;align-self:center;flex:none}
 .bar:has(#m){margin-bottom:12px;align-items:center}
 #map button{line-height:1.4}
+#pic{font-size:64px;line-height:1;text-align:center;animation:pop .4s}
+#map button:not(:disabled){background:var(--c);color:#fff;border-color:var(--c);box-shadow:0 4px 0 #0005}
+#q{border:3px solid var(--accent);border-bottom:8px solid var(--gold)}
+#a button{animation:pop .3s}.ok{animation:pop .4s!important}.no{animation:shake .35s!important}
+.fx{position:fixed;top:-30px;font-size:24px;pointer-events:none;animation:fall 2s ease-in forwards}
+@keyframes pop{from{transform:scale(.7)}60%{transform:scale(1.05)}}
+@keyframes shake{25%{transform:translateX(8px)}75%{transform:translateX(-8px)}}
+@keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.fx{display:none}}
 </style>
 </head>
 <body>
@@ -35,6 +44,7 @@ button.main{background:var(--accent);color:var(--bg)}
 <div id="game" hidden>
 <div class="bar"><span id="n"></span><span id="s"></span></div>
 <div class="bar"><span id="sec"></span><span id="p"></span></div><progress id="t" max="20"></progress>
+<div id="pic" aria-hidden="true"></div>
 <div id="q" aria-live="polite"></div>
 <div id="a"></div>
 <div class="row" id="helps"><button id="h0">حذف خيارين</button><button id="h1">تبديل السؤال</button><button id="h2">محاولة ثانية</button></div>
@@ -279,15 +289,22 @@ loop=setInterval(()=>{if(au.state!=="running")return;const n=step%16;if(mel[n])t
 const chime=ok=>(ok?[660,880,1320]:[220,165]).forEach((f,k)=>tone(f,.22,.12,"sine",k*.1));
 $("m").onclick=()=>{mute=!mute;$("m").textContent=mute?"🔇":"🔊";if(!mute)music()};
 document.onvisibilitychange=()=>{if(au)document.hidden?au.suspend():au.resume()};
+// مستويات التحدي: لون ورمز
+const T=[["#1f9d55","🌱"],["#1c7ed6","⚡"],["#e8710a","🔥"],["#8e44ad","💎"],["#d6336c","👑"]];
+const tier=k=>T[Math.min(4,Math.floor(k/4))];
+const theme=c=>["--accent","--gold"].forEach((v,n)=>c?document.documentElement.style.setProperty(v,n?"#f2b134":c):document.documentElement.style.removeProperty(v));
+const icon=q=>[[/عاصمة|مدينة|بلد|دولة/,"🏙️"],[/كوكب|نجم|الشمس|القمر/,"🪐"],[/حيوان|طائر|قلوب|قلب للأخطبوط/,"🦁"],[/[0-9=]|عدد|الجذر|مجموع/,"🔢"],[/نهر|بحر|محيط|بحيرة|مضيق|شلال/,"🌊"],[/رمز|عنصر|غاز|صيغة|العدد الذري/,"🧪"],[/كتاب|كتب|مؤلف|صاحب|رواية|شاعر/,"📚"],[/سنة/,"⏳"],[/جسم|عضو|عظم|خلية|غدة|فيتامين/,"🧬"],[/لاعب|كرة|كأس|أولمبياد|شطرنج/,"🏆"]].find(x=>x[0].test(q))?.[1]||"🤔";
+function rain(list){for(let k=0;k<24;k++){const e=document.createElement("span");e.className="fx";e.textContent=list[k%list.length];e.style.left=Math.random()*95+"vw";e.style.animationDelay=Math.random()*.6+"s";document.body.append(e);setTimeout(()=>e.remove(),2800)}}
 function map(){
+theme();
 clearInterval(tick);$("game").hidden=true;$("map").hidden=false;
-$("map").replaceChildren(...Array.from({length:100},(_,k)=>{const b=document.createElement("button"),no=k>=open||k>=L.length;b.textContent=(no?"🔒":"")+(k+1)+(stars[k]?" "+"★".repeat(stars[k]):"");b.disabled=no;b.onclick=()=>start(k);return b}))}
-function start(k){music();lv=k;const x=mix(L[k]);spare=x.pop();list=x;i=score=points=0;used=[0,0,0];$("map").hidden=true;$("game").hidden=false;show()}
+$("map").replaceChildren(...Array.from({length:100},(_,k)=>{const b=document.createElement("button"),no=k>=open||k>=L.length;b.textContent=(no?"🔒":"")+(k+1)+(stars[k]?" "+"★".repeat(stars[k]):"");b.disabled=no;b.style.setProperty("--c",tier(k)[0]);if(!no&&!stars[k])b.textContent=tier(k)[1]+" "+(k+1);b.onclick=()=>start(k);return b}))}
+function start(k){music();lv=k;theme(tier(k)[0]);const x=mix(L[k]);spare=x.pop();list=x;i=score=points=0;used=[0,0,0];$("map").hidden=true;$("game").hidden=false;show()}
 function timer(){clearInterval(tick);left=20;$("t").value=left;$("sec").textContent="⏱ "+left;
 tick=setInterval(()=>{if(document.hidden)return;$("t").value=--left;$("sec").textContent="⏱ "+left;if(left<=5&&left>0)tone(1000,.08,.1);if(left<=0)end(false)},1000)}
 function show(){
 const [q,...o]=list[i];right=o[0];second=false;
-$("q").textContent=q;$("n").textContent=`مرحلة ${lv+1}، سؤال ${i+1}/12`;$("s").textContent=`الصح: ${score}`;$("p").textContent=`النقاط: ${points}`;
+$("pic").textContent=icon(q);$("q").textContent=q;$("n").textContent=`مرحلة ${lv+1}، سؤال ${i+1}/12`;$("s").textContent=`الصح: ${score}`;$("p").textContent=`النقاط: ${points}`;
 $("a").replaceChildren(...mix(o).map(t=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>pick(b);return b}));
 [0,1,2].forEach(n=>$("h"+n).disabled=!!used[n]);$("helps").hidden=false;$("next").hidden=true;timer()}
 function end(good){
@@ -308,7 +325,7 @@ if(i>11)return $("next").dataset.go==="n"?start(lv+1):start(lv);
 if(++i<12)return show();
 const pass=score>=8,more=pass&&lv+1<L.length,st=score==12?3:score>=10?2:pass?1:0;
 if(pass){open=Math.max(open,lv+2);stars[lv]=Math.max(stars[lv]||0,st);try{localStorage.setItem("fz",open);localStorage.setItem("fzs",JSON.stringify(stars))}catch(e){}}
-chime(pass);$("sec").textContent="";$("t").value=0;
+chime(pass);$("pic").textContent=pass?"🏆":"💪";if(pass)rain(["🎉","⭐","🎊",tier(lv)[1]]);$("sec").textContent="";$("t").value=0;
 $("q").textContent=`${"★".repeat(st)} جاوبت ${score} من 12، ونقاطك ${points}. `+(pass?(more?"انفتحت المرحلة التالية!":"خلصت المراحل الجاهزة!"):"تحتاج 8 حتى تنفتح المرحلة التالية");
 $("a").replaceChildren();$("next").dataset.go=more?"n":"r";$("next").textContent=more?"المرحلة التالية":"عيد المرحلة"};
 $("back").onclick=map;map();
